@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JumboTaxi — Driver App Design Scope</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0f0f0f;
+  --surface: #1a1a1a;
+  --surface2: #222;
+  --border: #2a2a2a;
+  --orange: #FF6B00;
+  --orange-dim: rgba(255,107,0,0.10);
+  --orange-border: rgba(255,107,0,0.28);
+  --text: #f0f0f0;
+  --muted: #777;
+  --green: #22c55e;
+  --green-dim: rgba(34,197,94,0.10);
+  --amber: #f59e0b;
+  --amber-dim: rgba(245,158,11,0.10);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.10);
+  --blue: #3b82f6;
+  --blue-dim: rgba(59,130,246,0.10);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.layout { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 256px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.sidebar-logo { padding: 0 20px 20px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.sidebar-logo .app { font-size: 15px; font-weight: 800; color: var(--orange); }
+.sidebar-logo .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.sidebar-link {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 20px; font-size: 13px; color: #bbb;
+  text-decoration: none; transition: background 0.15s;
+}
+.sidebar-link:hover { background: var(--surface2); color: var(--text); }
+.sidebar-link .hrs {
+  font-size: 11px; color: var(--muted); background: var(--border);
+  padding: 1px 7px; border-radius: 10px;
+}
+.sidebar-total {
+  margin: 16px 16px 0;
+  background: var(--orange-dim);
+  border: 1px solid var(--orange-border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.sidebar-total .lbl { font-size: 10px; color: var(--orange); text-transform: uppercase; letter-spacing: 1px; }
+.sidebar-total .val { font-size: 26px; font-weight: 800; color: var(--orange); margin-top: 2px; }
+.sidebar-total .sub2 { font-size: 11px; color: var(--muted); }
+.sidebar-total .note { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--orange-border); font-size: 11px; color: rgba(255,107,0,0.7); }
+.sidebar-total .note strong { color: var(--orange); }
+
+/* MAIN */
+.main { flex: 1; padding: 40px 48px; max-width: 1280px; }
+
+/* PAGE HEADER */
+.page-header { margin-bottom: 40px; padding-bottom: 32px; border-bottom: 1px solid var(--border); }
+.page-header h1 { font-size: 26px; font-weight: 800; }
+.page-header p { color: var(--muted); margin-top: 6px; font-size: 14px; }
+.header-stats { display: flex; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; }
+.stat .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+.stat .val { font-size: 22px; font-weight: 800; margin-top: 3px; }
+
+/* REUSE BLOCK */
+.reuse-block {
+  background: #111;
+  border: 1px solid rgba(34,197,94,0.22);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 36px;
+}
+.reuse-block .head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; gap: 16px; }
+.reuse-block .head-text h3 { font-size: 13px; font-weight: 700; color: #22c55e; text-transform: uppercase; letter-spacing: 1px; }
+.reuse-block .head-text p { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.reuse-block .saved { background: var(--green-dim); border: 1px solid rgba(34,197,94,0.28); border-radius: 8px; padding: 8px 16px; text-align: center; flex-shrink: 0; }
+.reuse-block .saved .v { font-size: 20px; font-weight: 800; color: #22c55e; }
+.reuse-block .saved .s { font-size: 10px; color: var(--muted); }
+.reuse-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.reuse-cat { background: var(--surface); border-radius: 8px; padding: 12px 14px; }
+.reuse-cat h4 { font-size: 10px; font-weight: 700; color: #22c55e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 7px; }
+.reuse-cat ul { list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.reuse-cat li { font-size: 12px; color: #bbb; }
+.reuse-cat li::before { content: '✓ '; color: #22c55e; }
+.reuse-warn { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.reuse-warn strong { color: #ccc; }
+
+/* LEGEND */
+.legend { display: flex; gap: 20px; margin-bottom: 32px; flex-wrap: wrap; align-items: center; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.badge.simple { background: var(--green-dim); color: var(--green); }
+.badge.standard { background: var(--blue-dim); color: var(--blue); }
+.badge.complex { background: var(--amber-dim); color: var(--amber); }
+.badge.hard { background: var(--red-dim); color: var(--red); }
+
+/* SECTION */
+.section { margin-bottom: 52px; }
+.section-hdr {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.section-hdr h2 { font-size: 18px; font-weight: 700; }
+.section-hdr p { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.section-badge { font-size: 13px; font-weight: 600; padding: 4px 14px; border-radius: 20px; flex-shrink: 0; }
+.section-badge.orange { background: var(--orange-dim); color: var(--orange); border: 1px solid var(--orange-border); }
+.section-badge.blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(59,130,246,0.28); }
+.section-badge.green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.28); }
+.section-badge.amber { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.28); }
+
+/* SCREEN GRID */
+.screens-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+
+/* SCREEN CARD */
+.screen-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+.screen-card-hdr {
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+}
+.screen-card-hdr .name { font-size: 13px; font-weight: 700; }
+.screen-card-hdr .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* WIREFRAME — structured plain text */
+.wf {
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #ccc;
+  background: #111;
+  border-bottom: 1px solid var(--border);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Navigation context — always first */
+.wf-nav {
+  padding: 9px 16px 8px;
+  font-size: 11px;
+  color: #444;
+  border-bottom: 1px solid #1d1d1d;
+  letter-spacing: 0.2px;
+}
+.wf-nav b { color: #666; }
+
+/* Content sections */
+.wf-section {
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid #1d1d1d;
+}
+.wf-section:last-of-type { border-bottom: none; }
+
+.wf-label {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+  color: #383838;
+  margin-bottom: 6px;
+}
+
+/* Content items — hanging-indent bullet list */
+.wf-item {
+  position: relative;
+  padding-left: 14px;
+  margin: 3px 0;
+  line-height: 1.6;
+}
+.wf-item::before { content: '·'; color: #333; font-size: 14px; position: absolute; left: 2px; top: 0; }
+.wf-item span { color: #bbb; }
+.wf-item b { color: #555; font-weight: 600; font-size: 11px; margin-right: 6px; }
+.wf-item.c-orange span { color: var(--orange); font-weight: 600; }
+.wf-item.c-green span { color: var(--green); }
+.wf-item.c-red span { color: var(--red); }
+.wf-item.c-amber span { color: var(--amber); }
+
+/* Actions zone — always at bottom */
+.wf-actions {
+  margin-top: auto;
+  padding: 10px 16px 12px;
+  border-top: 1px solid #1d1d1d;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wf-btn {
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.wf-btn.primary { background: var(--orange-dim); border: 1px solid var(--orange-border); color: var(--orange); }
+.wf-btn.dest { background: var(--red-dim); border: 1px solid rgba(239,68,68,0.28); color: var(--red); }
+.wf-btn.ghost { color: #444; font-size: 11px; text-align: center; padding: 3px 0; font-weight: 400; }
+.wf-btn.link { color: #444; font-size: 11px; text-align: center; font-weight: 400; text-decoration: underline; }
+
+/* Note — bottom of card, below actions */
+.wf-note {
+  padding: 7px 16px 9px;
+  font-size: 11px;
+  color: #3a3a3a;
+  font-style: italic;
+  line-height: 1.5;
+  border-top: 1px solid #181818;
+  background: #0d0d0d;
+}
+
+/* CARD FOOTER */
+.screen-footer {
+  padding: 10px 14px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { font-size: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 7px; color: var(--muted); }
+.time { font-size: 12px; font-weight: 700; color: var(--orange); white-space: nowrap; margin-left: 8px; }
+.time s { color: #444; font-weight: 400; font-size: 11px; }
+
+/* SECTION SUMMARY */
+.section-sum { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.section-sum strong { color: var(--text); }
+.section-sum .was { color: #444; font-size: 12px; text-decoration: line-through; margin-left: 6px; }
+
+/* QUESTIONS */
+.questions { background: var(--amber-dim); border: 1px solid rgba(245,158,11,0.22); border-radius: 10px; padding: 16px 20px; margin-top: 16px; }
+.questions h4 { font-size: 11px; font-weight: 700; color: var(--amber); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+.questions ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.questions li { font-size: 12px; color: #ccc; display: flex; gap: 8px; }
+.questions li::before { content: '?'; color: var(--amber); font-weight: 700; flex-shrink: 0; }
+
+/* FINAL TOTAL */
+.final-total { background: var(--surface); border: 1px solid var(--orange-border); border-radius: 12px; padding: 28px 32px; display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="app">🚕 JumboTaxi</div>
+    <div class="sub">Driver App — Design Scope</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:2px;margin-bottom:16px;">
+    <a class="sidebar-link" href="#s1">Registration <span class="hrs">11h</span></a>
+    <a class="sidebar-link" href="#s2">Home / Online <span class="hrs">4.5h</span></a>
+    <a class="sidebar-link" href="#s3">Incoming Order <span class="hrs">5h</span></a>
+    <a class="sidebar-link" href="#s4">En Route <span class="hrs">6.5h</span></a>
+    <a class="sidebar-link" href="#s5">Active Ride <span class="hrs">5.5h</span></a>
+    <a class="sidebar-link" href="#s6">Post-Trip <span class="hrs">5.5h</span></a>
+    <a class="sidebar-link" href="#s7">Earnings & Wallet <span class="hrs">10h</span></a>
+    <a class="sidebar-link" href="#s8">Support <span class="hrs">5h</span></a>
+    <a class="sidebar-link" href="#s9">Order Preferences <span class="hrs">1.5h</span></a>
+    <a class="sidebar-link" href="#s10">Blacklist <span class="hrs">2h</span></a>
+    <a class="sidebar-link" href="#s11">Verification <span class="hrs">1.5h</span></a>
+  </div>
+  <div class="sidebar-total">
+    <div class="lbl">Total (with reuse)</div>
+    <div class="val">58h</div>
+    <div class="sub2">≈ 7 working days · 48 screens</div>
+    <div class="note">Without reuse: <s>97h</s><br><strong>Saved: ~39h from existing components</strong></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <div class="page-header">
+    <h1>Driver App — Design Scope</h1>
+    <p>Text wireframes for all 11 driver flows. Each screen: layout description · components · time estimate.</p>
+    <div class="header-stats">
+      <div class="stat"><div class="lbl">Total Hours</div><div class="val" style="color:var(--orange)">58h</div></div>
+    </div>
+  </div>
+
+
+  <!-- S1 -->
+  <div class="section" id="s1">
+    <div class="section-hdr">
+      <div><h2>1. Registration</h2><p>3 phases · Personal data → Manager verification → Vehicle setup</p></div>
+      <span class="section-badge orange">11h</span>
+    </div>
+    <div class="screens-grid">
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-01 · App launch / Splash</div><div class="meta">Phase 1 entry point</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Немає кнопки назад — вхідний екран</div>
+          <div class="wf-section">
+            <div class="wf-label">Фон</div>
+            <div class="wf-item"><span>Карта — повний екран, затемнений оверлей</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Нижній лист</div>
+            <div class="wf-item"><b>Логотип</b><span>JumboTaxi wordmark + іконка</span></div>
+            <div class="wf-item"><b>Заголовок</b><span>Стати драйвером</span></div>
+            <div class="wf-item"><b>Підзаголовок</b><span>Заробляйте разом з нами</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Стати драйвером →</div>
+            <div class="wf-btn link">Вже є акаунт? Увійти</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1h</span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-02 · Phone number input</div><div class="meta">Auth step 1</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Назад</div>
+          <div class="wf-section">
+            <div class="wf-label">Нижній лист</div>
+            <div class="wf-item"><b>Заголовок</b><span>Введіть номер телефону</span></div>
+            <div class="wf-item"><b>Підзаголовок</b><span>Ми надішлемо код підтвердження</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Форма</div>
+            <div class="wf-item"><b>Поле</b><span>Номер телефону</span></div>
+            <div class="wf-item"><b>Input</b><span>🇺🇦 +380 · InputGroup з вибором країни</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Далі →</div>
+          </div>
+          <div class="wf-note">Кнопка неактивна до введення коректного номера</div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-03 · OTP / SMS code</div><div class="meta">Auth step 2 · custom component needed</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Назад</div>
+          <div class="wf-section">
+            <div class="wf-label">Нижній лист</div>
+            <div class="wf-item"><b>Заголовок</b><span>Код підтвердження</span></div>
+            <div class="wf-item"><b>Підзаголовок</b><span>Надіслано на +380 50 123 45 67</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">OTP поле (custom компонент)</div>
+            <div class="wf-item"><b>Вигляд</b><span>4 окремих квадрати — авто-перехід між полями</span></div>
+            <div class="wf-item"><b>Стани</b><span>Порожній / Заповнений / Помилка (неправильний код)</span></div>
+            <div class="wf-item"><b>Дія</b><span>Авто-відправка при заповненні всіх 4</span></div>
+            <div class="wf-item"><b>Повтор</b><span>Не отримали код? Надіслати повторно (таймер 30с)</span></div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">2h</span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-04 · Personal data form</div><div class="meta">Phase 1 · name, surname, auto-filled phone</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Реєстрація · Крок 1/3 · ●○○</div>
+          <div class="wf-section">
+            <div class="wf-label">Особисті дані</div>
+            <div class="wf-item"><b>Ім'я *</b><span>Текстове поле</span></div>
+            <div class="wf-item"><b>Прізвище *</b><span>Текстове поле</span></div>
+            <div class="wf-item"><b>Телефон</b><span>Заповнено автоматично з авторизації · disabled</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Продовжити →</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-05–07 · Document upload</div><div class="meta">Водійське + Паспорт + ІПН (1 template, 3 screens)</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Реєстрація · Крок 1/3</div>
+          <div class="wf-section">
+            <div class="wf-label">Заголовок</div>
+            <div class="wf-item"><span>Водійське посвідчення <i style="color:#3a3a3a">(або Паспорт / ІПН)</i></span></div>
+            <div class="wf-item"><span>Завантажте фото обох сторін</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Картки завантаження (2 в ряд)</div>
+            <div class="wf-item"><b>Порожній</b><span>Іконка камери · підпис Передня / Задня сторона</span></div>
+            <div class="wf-item"><b>Завантажено</b><span>Прев'ю фото · ✓ оверлей · "Змінити"</span></div>
+            <div class="wf-item"><b>Завантаження</b><span>Spinner на картці</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Завантажити документ</div>
+          </div>
+          <div class="wf-note">Кнопка неактивна до завантаження обох сторін. Шаблон повторюється для 3 типів документів.</div>
+        </div>
+        <div class="screen-footer"><span class="time">3h + 1h×2</span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-08 · Verification pending</div><div class="meta">Phase 2 · docs under review by manager</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Повноекранний контент · без карти</div>
+          <div class="wf-section">
+            <div class="wf-label">Зміст</div>
+            <div class="wf-item"><b>Ілюстрація</b><span>3D isometric — годинник / перевірка (існуюча)</span></div>
+            <div class="wf-item"><b>Заголовок</b><span>Документи на перевірці</span></div>
+            <div class="wf-item"><b>Текст</b><span>Зазвичай займає 1–2 робочих дні. Ми повідомимо через SMS.</span></div>
+            <div class="wf-item c-amber"><b>Статус</b><span>🟡 На розгляді</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Підтримка</div>
+            <div class="wf-item"><span>Виникли питання? Написати в підтримку → (Telegram)</span></div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>1.5h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-09–10 · Vehicle details + docs</div><div class="meta">Phase 3 · make, model, year, plate + vehicle doc uploads</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Реєстрація · Крок 3/3 · ○○●</div>
+          <div class="wf-section">
+            <div class="wf-label">Дані автомобіля</div>
+            <div class="wf-item"><b>Марка</b><span>Select</span></div>
+            <div class="wf-item"><b>Модель</b><span>Select (залежить від марки)</span></div>
+            <div class="wf-item"><b>Рік · Колір</b><span>2 Select в ряд</span></div>
+            <div class="wf-item"><b>Держ. номер</b><span>Monospace input — АА 1234 КВ</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Документи авто (шаблон з S-05)</div>
+            <div class="wf-item"><span>Страховка · Техогляд — картки завантаження</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Продовжити →</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">2h <s>3.5h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-11 · Registration success</div><div class="meta">Account activated · enter app</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Повноекранний контент · по центру</div>
+          <div class="wf-section">
+            <div class="wf-label">Зміст</div>
+            <div class="wf-item"><b>Ілюстрація</b><span>3D isometric — ракета / успіх (існуюча)</span></div>
+            <div class="wf-item c-green"><b>Заголовок</b><span>✓ Акаунт активовано!</span></div>
+            <div class="wf-item"><b>Текст</b><span>Ви можете починати приймати замовлення прямо зараз.</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Розпочати роботу →</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">0.5h <s>1h</s></span></div>
+      </div>
+
+    </div>
+    <div class="section-sum"><span>11 screens · inputs, buttons, illustrations, selects all reused</span><strong>11h <span class="was">19.5h</span></strong></div>
+  </div>
+
+  <!-- ═══ SECTION 2: HOME ═══ -->
+  <div class="section" id="s2">
+    <div class="section-hdr">
+      <div><h2>2. Home / Going Online</h2><p>Map base · online toggle · side navigation</p></div>
+      <span class="section-badge blue">4.5h</span>
+    </div>
+    <div class="screens-grid">
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-12 · Home — Offline</div><div class="meta">Default state after login</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Вхідний екран після входу</div>
+          <div class="wf-section">
+            <div class="wf-label">Карта (повний екран)</div>
+            <div class="wf-item"><span>Сітка міста · помаранчева іконка водія</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Нижній лист</div>
+            <div class="wf-item"><b>Статус</b><span>● Офлайн</span></div>
+            <div class="wf-item"><b>Дія</b><span>Вийти на лінію → переходить до S-13</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Таб-бар (постійний на всіх головних екранах)</div>
+            <div class="wf-item"><span>🗺 Головна (активна) · 💰 Заробіток · 🗂 Поїздки · 👤 Профіль</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Офлайн-стани</div>
+            <div class="wf-item c-red"><b>Немає інтернету</b><span>Червоний банер зверху</span></div>
+            <div class="wf-item c-amber"><b>Немає GPS</b><span>Помаранчевий банер зверху</span></div>
+            <div class="wf-item"><b>Помилка запуску</b><span>Повноекранна помилка + "Повторити спробу"</span></div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">2h <s>3h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-13 · Home — Online / Waiting</div><div class="meta">Driver on-duty, waiting for incoming order</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Стан після натискання "Вийти на лінію"</div>
+          <div class="wf-section">
+            <div class="wf-label">Карта (повний екран)</div>
+            <div class="wf-item"><span>Пульсуюча іконка водія · теплова карта зайнятості</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Нижній лист</div>
+            <div class="wf-item c-green"><b>Статус</b><span>● Онлайн · Шукаємо замовлення...</span></div>
+            <div class="wf-item"><b>Статистика</b><span>Сьогодні: 0 поїздок · 0₴ (оновлюється)</span></div>
+            <div class="wf-item"><b>Дія</b><span>Зійти з лінії → повертає до S-12</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Офлайн-стани</div>
+            <div class="wf-item c-red"><b>Немає інтернету</b><span>Червоний банер</span></div>
+            <div class="wf-item c-amber"><b>Немає GPS</b><span>Помаранчевий банер · пін зникає · пошук зупинено</span></div>
+          </div>
+          <div class="wf-note">Нове замовлення перериває цей екран → S-15</div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-14 · Profile tab</div><div class="meta">Replaces side drawer — consistent with passenger app pattern</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">👤 Профіль — таб (без кнопки назад)</div>
+          <div class="wf-section">
+            <div class="wf-label">Профіль водія</div>
+            <div class="wf-item"><b>Аватар</b><span>Фото або ініціали</span></div>
+            <div class="wf-item"><b>Ім'я</b><span>Іван Петренко</span></div>
+            <div class="wf-item"><b>Рейтинг</b><span>★ 4.8 · 142 поїздки</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Навігація</div>
+            <div class="wf-item"><span>📋 Налаштування замовлень</span></div>
+            <div class="wf-item"><span>✅ Верифікація</span></div>
+            <div class="wf-item"><span>💬 Підтримка</span></div>
+            <div class="wf-item"><span>🚫 Чорний список</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn dest">Вийти з акаунту</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+    </div>
+    <div class="section-sum"><span>3 screens · map, switch, avatar, rating all reused</span><strong>4.5h <span class="was">7h</span></strong></div>
+  </div>
+
+  <!-- ═══ SECTION 3: INCOMING ORDER ═══ -->
+  <div class="section" id="s3">
+    <div class="section-hdr">
+      <div><h2>3. Incoming Order</h2><p>Order card · accept / skip / propose price</p></div>
+      <span class="section-badge amber">5h</span>
+    </div>
+    <div class="screens-grid">
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-15 · Incoming order card</div><div class="meta">Most critical driver screen · custom component</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Переривання S-13 · таймер ⏱ 15с</div>
+          <div class="wf-section">
+            <div class="wf-label">Карта</div>
+            <div class="wf-item"><span>Помаранчевий пін на точці посадки</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Картка замовлення (custom компонент)</div>
+            <div class="wf-item"><b>Тариф</b><span>💎 Бізнес · ★ 4.9 · 💳 Картка</span></div>
+            <div class="wf-item"><b>Посадка</b><span>📍 вул. Хрещатик, 22</span></div>
+            <div class="wf-item"><b>Висадка</b><span>🏁 пр. Перемоги, 5</span></div>
+            <div class="wf-item"><b>Відстань</b><span>🚗 5 хв до пасажира · 23 хв поїздка</span></div>
+            <div class="wf-item c-orange"><b>Ціна</b><span>320 ₴ — великий, жирний</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">✓ Прийняти</div>
+            <div class="wf-btn dest">✕ Пропустити</div>
+            <div class="wf-btn link">Запропонувати іншу ціну →</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">3.5h</span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-16 · Propose different price</div><div class="meta">Driver counter-offer modal</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Нижній лист · карта затемнена</div>
+          <div class="wf-section">
+            <div class="wf-label">Контекст</div>
+            <div class="wf-item"><b>Заголовок</b><span>Запропонувати свою ціну</span></div>
+            <div class="wf-item"><b>Ціна замовлення</b><span>320₴ (muted)</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Форма</div>
+            <div class="wf-item"><b>Поле</b><span>Ваша ціна — число з суфіксом ₴</span></div>
+            <div class="wf-item"><b>Підказка</b><span>Мінімум: 320₴</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Надіслати пропозицію</div>
+            <div class="wf-btn dest">Скасувати</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-17 · Order timeout / missed</div><div class="meta">Timer expired — back to waiting state</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Не окремий екран — анімація переходу</div>
+          <div class="wf-section">
+            <div class="wf-label">Toast-повідомлення</div>
+            <div class="wf-item c-amber"><span>⚠ Замовлення пропущено</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Повернення до</div>
+            <div class="wf-item"><span>S-13 — Онлайн / Очікування (без картки замовлення)</span></div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">0.5h <s>1.5h</s></span></div>
+      </div>
+
+    </div>
+    <div class="section-sum"><span>3 screens · order card is the only fully custom component</span><strong>5h <span class="was">7.5h</span></strong></div>
+  </div>
+
+  <!-- ═══ SECTION 4: EN ROUTE ═══ -->
+  <div class="section" id="s4">
+    <div class="section-hdr">
+      <div><h2>4. Trip — En Route to Passenger</h2><p>Navigation → arrived → waiting → paid waiting → cancel</p></div>
+      <span class="section-badge orange">6.5h</span>
+    </div>
+    <div class="screens-grid">
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-18 · Navigation to pickup</div><div class="meta">Map turn-by-turn to passenger location</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Таб-бар прихований під час поїздки</div>
+          <div class="wf-section">
+            <div class="wf-label">Карта</div>
+            <div class="wf-item"><span>Помаранчевий маршрут до місця посадки · іконка водія рухається</span></div>
+            <div class="wf-item"><b>ETA бабл</b><span>До пасажира: 3 хв</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Нижній лист</div>
+            <div class="wf-item"><b>Адреса</b><span>📍 вул. Хрещатик, 22</span></div>
+            <div class="wf-item"><b>Пасажир</b><span>Avatar · Олена К. · ★ 4.9 · 💳 Картка</span></div>
+            <div class="wf-item"><b>Дії</b><span>📞 Подзвонити · 💬 Чат (без непрочитаних)</span></div>
+            <div class="wf-item c-orange"><b>Чат (непрочитані)</b><span>💬 "Відкрити чат 2" — помаранчевий badge</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Прибув на місце ✓</div>
+            <div class="wf-btn dest">Скасувати поїздку</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">2h <s>3h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-19 · Arrived at pickup</div><div class="meta">Driver on location, waiting for passenger to board</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Після натискання "Прибув на місце"</div>
+          <div class="wf-section">
+            <div class="wf-label">Карта</div>
+            <div class="wf-item"><span>Збільшено до точки посадки · ● Прибув на місце (floating badge)</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Нижній лист</div>
+            <div class="wf-item"><b>Заголовок</b><span>Очікування пасажира</span></div>
+            <div class="wf-item"><b>Таймер</b><span>⏱ Безкоштовне очікування: 03:45</span></div>
+            <div class="wf-item"><b>Пасажир</b><span>Avatar · Олена К. · 📞 Зателефонувати</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Розпочати поїздку →</div>
+            <div class="wf-btn dest">Скасувати поїздку</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-20 · Paid waiting activated</div><div class="meta">Free wait expired · meter running</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Варіант S-19 — безкоштовний час вийшов</div>
+          <div class="wf-section">
+            <div class="wf-label">Банер (зверху аркуша)</div>
+            <div class="wf-item c-amber"><span>💰 Платне очікування · Нараховується 2₴/хв</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Нижній лист</div>
+            <div class="wf-item"><b>Заголовок</b><span>Очікування пасажира</span></div>
+            <div class="wf-item c-amber"><b>Лічильник</b><span>⏱ Платне: 01:23 · +5.2₴ (amber колір)</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Розпочати поїздку →</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-21 · Cancel trip (en route)</div><div class="meta">Reason select + sanction warning</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Нижній лист · карта затемнена</div>
+          <div class="wf-section">
+            <div class="wf-label">Причина відміни (Radio group)</div>
+            <div class="wf-item"><span>Пасажир не з'явився</span></div>
+            <div class="wf-item"><span>Пасажир скасував</span></div>
+            <div class="wf-item"><span>Нештатна ситуація</span></div>
+            <div class="wf-item"><span>Інша причина</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Попередження</div>
+            <div class="wf-item c-amber"><span>⚠ Відміна може вплинути на ваш рейтинг</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn dest">Підтвердити відміну</div>
+            <div class="wf-btn ghost">Не скасовувати</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">2h</span></div>
+      </div>
+
+    </div>
+    <div class="section-sum"><span>4 screens · map, pins, avatar, chat, radio all reused</span><strong>6.5h <span class="was">10.5h</span></strong></div>
+  </div>
+
+  <!-- ═══ SECTION 5: ACTIVE RIDE ═══ -->
+  <div class="section" id="s5">
+    <div class="section-hdr">
+      <div><h2>5. Trip — Active Ride</h2><p>Navigation to destination · destination change · end trip</p></div>
+      <span class="section-badge orange">5.5h</span>
+    </div>
+    <div class="screens-grid">
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-22 · Active ride — main</div><div class="meta">Driving to destination, trip in progress</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Активна поїздка · таб-бар прихований</div>
+          <div class="wf-section">
+            <div class="wf-label">Карта</div>
+            <div class="wf-item"><span>Помаранчевий маршрут до точки висадки · рухома іконка</span></div>
+            <div class="wf-item"><b>ETA бабл</b><span>До кінця: 18 хв · 7.2 км</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Нижній лист</div>
+            <div class="wf-item c-green"><b>Статус</b><span>● Поїздка активна</span></div>
+            <div class="wf-item"><b>Висадка</b><span>🏁 пр. Перемоги, 5</span></div>
+            <div class="wf-item"><b>Пасажир</b><span>★ 4.9 · Олена К.</span></div>
+            <div class="wf-item"><b>Дії</b><span>📞 Подзвонити · 💬 Чат · + Додати зупинку</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Завершити поїздку ✓</div>
+            <div class="wf-btn dest">Скасувати поїздку</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">2h <s>3h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-23 · Destination change request</div><div class="meta">Passenger requests new route mid-trip</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Нижній лист · карта затемнена · новий маршрут</div>
+          <div class="wf-section">
+            <div class="wf-label">Зміна маршруту</div>
+            <div class="wf-item"><b>Було</b><span style="text-decoration:line-through;color:#444">пр. Перемоги, 5</span></div>
+            <div class="wf-item c-orange"><b>Стало</b><span>вул. Саксаганського, 12</span></div>
+            <div class="wf-item c-green"><b>Нова ціна</b><span>380₴ (+60₴)</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Прийняти зміну ✓</div>
+            <div class="wf-btn dest">Відхилити</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-24 · Chat with passenger</div><div class="meta">In-app chat · full screen · consistent with passenger app</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Назад до активної поїздки</div>
+          <div class="wf-section">
+            <div class="wf-label">Заголовок чату</div>
+            <div class="wf-item"><span>Чат з Оленою К.</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Переписка</div>
+            <div class="wf-item"><b>Пасажир</b><span>Ліва бульбашка: "Я стою біля головного входу"</span></div>
+            <div class="wf-item c-orange"><b>Водій</b><span>Права бульбашка (orange): "Їду, буду за хвилину"</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Поле вводу</div>
+            <div class="wf-item"><b>Textarea</b><span>Напишіть повідомлення...</span></div>
+            <div class="wf-item"><b>Лічильник</b><span>200 / 500 символів</span></div>
+            <div class="wf-item"><b>Відправити</b><span>Помаранчева іконка — активна при введенні тексту</span></div>
+            <div class="wf-item c-red"><b>Ліміт</b><span>1000 / 500 символів — червоний · відправка заблокована</span></div>
+          </div>
+          <div class="wf-note">Вхід: кнопка 💬 в S-18/S-22 показує badge "Відкрити чат 2" при непрочитаних</div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-25 · End trip confirmation</div><div class="meta">Confirm passenger has exited vehicle</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Карта збільшена до точки висадки</div>
+          <div class="wf-section">
+            <div class="wf-label">Підтвердження</div>
+            <div class="wf-item"><b>Заголовок</b><span>Завершити поїздку?</span></div>
+            <div class="wf-item"><b>Текст</b><span>Переконайтесь що пасажир вийшов з автомобіля</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Підсумок</div>
+            <div class="wf-item"><span>Маршрут: 7.2 км · 23 хв · Сума: 320₴</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Завершити поїздку ✓</div>
+            <div class="wf-btn ghost">Продовжити поїздку (додати зупинку)</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>1.5h</s></span></div>
+      </div>
+
+    </div>
+    <div class="section-sum"><span>4 screens · map, icons, badges all reused</span><strong>5.5h <span class="was">11.5h</span></strong></div>
+  </div>
+
+  <!-- ═══ SECTION 6: POST-TRIP ═══ -->
+  <div class="section" id="s6">
+    <div class="section-hdr">
+      <div><h2>6. Post-Trip</h2><p>Rate passenger · report problem · blacklist prompt · receipt</p></div>
+      <span class="section-badge green">5.5h</span>
+    </div>
+    <div class="screens-grid">
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-26 · Rate passenger</div><div class="meta">Добре / Середньо / Погано + optional report</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Після завершення поїздки</div>
+          <div class="wf-section">
+            <div class="wf-label">Підсумок поїздки</div>
+            <div class="wf-item"><b>Маршрут</b><span>вул. Хрещатик → пр. Перемоги</span></div>
+            <div class="wf-item"><b>Деталі</b><span>320₴ · 7.2 км · 23 хв</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Оцінка пасажира · Олена К. [Avatar]</div>
+            <div class="wf-item"><span>[ 😊 Добре ] [ 😐 Середньо ] [ 😞 Погано ] — 3 картки</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Підтвердити →</div>
+          </div>
+          <div class="wf-note">Погано → автоматично відкриває форму звернення (S-27)</div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-27 · Report problem — category</div><div class="meta">Driver-side problem category list</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Назад · Повідомити про проблему</div>
+          <div class="wf-section">
+            <div class="wf-label">Оберіть категорію</div>
+            <div class="wf-item"><span>👜 Забуті речі</span></div>
+            <div class="wf-item"><span>🚗 Пошкодження / бруд</span></div>
+            <div class="wf-item"><span>⚠️ Безпека пасажира</span></div>
+            <div class="wf-item"><span>💰 Оплата та гроші</span></div>
+            <div class="wf-item"><span>🗺 Маршрут</span></div>
+            <div class="wf-item"><span>🚫 Порушення / шахрайство</span></div>
+            <div class="wf-item"><span>··· Інше</span></div>
+          </div>
+          <div class="wf-note">Натискання на пункт → переходить до форми S-28 з обраною категорією</div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-28 · Report problem — form</div><div class="meta">Description text + optional photo</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Забуті речі (назва категорії)</div>
+          <div class="wf-section">
+            <div class="wf-label">Форма · Опишіть ситуацію</div>
+            <div class="wf-item"><b>Деталі *</b><span>Textarea (багаторядкове)</span></div>
+            <div class="wf-item"><b>Фото</b><span>Необов'язково · 2 картки завантаження (шаблон S-05)</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Надіслати звернення</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-29 · Receipt</div><div class="meta">Trip summary + earnings breakdown</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Чек · 🖨 Друк (праворуч)</div>
+          <div class="wf-section">
+            <div class="wf-label">Заголовок</div>
+            <div class="wf-item"><span>Поїздку завершено · 14 червня 2026 · 14:32</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Маршрут</div>
+            <div class="wf-item"><b>Звідки</b><span>📍 вул. Хрещатик, 22</span></div>
+            <div class="wf-item"><b>Куди</b><span>🏁 пр. Перемоги, 5</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Деталі та розбивка</div>
+            <div class="wf-item"><span>Відстань: 7.2 км · Тривалість: 23 хв · Тариф: Бізнес</span></div>
+            <div class="wf-item"><span>Сума поїздки: 320₴ · Комісія сервісу: −48₴ (15%)</span></div>
+            <div class="wf-item c-orange"><b>Ваш заробіток</b><span>272₴ — великий, жирний</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn link">Завантажити PDF →</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>2h</s></span></div>
+      </div>
+
+    </div>
+    <div class="section-sum"><span>4 screens + blacklist prompt (shared pattern, 0.5h) · rating, rows, upload all reused</span><strong>5.5h <span class="was">9h</span></strong></div>
+  </div>
+
+  <!-- ═══ SECTION 7: EARNINGS ═══ -->
+  <div class="section" id="s7">
+    <div class="section-hdr">
+      <div><h2>7. Earnings & Wallet</h2><p>Balance · chart · withdraw · transactions · trip history</p></div>
+      <span class="section-badge amber">10h</span>
+    </div>
+    <div class="screens-grid">
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-30 · Earnings main</div><div class="meta">Balance card + earnings chart + period selector</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Заробіток · 💰 Таб</div>
+          <div class="wf-section">
+            <div class="wf-label">Баланс</div>
+            <div class="wf-item"><b>Мітка</b><span>Доступно до виводу</span></div>
+            <div class="wf-item c-orange"><b>Сума</b><span>1 248₴ — великий, жирний</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Фільтр · Segmented control</div>
+            <div class="wf-item"><span>Сьогодні · Тиждень · Місяць</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Графік заробітку (custom компонент)</div>
+            <div class="wf-item"><b>Тип</b><span>Стовпчикова / лінійна діаграма · помаранчева заливка</span></div>
+            <div class="wf-item"><b>Статистика</b><span>Поїздок: 8 · Заробіток: 480₴ · Чайові: 45₴</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Вивести кошти</div>
+            <div class="wf-btn link">Історія транзакцій →</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">3.5h</span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-31 · Withdraw funds</div><div class="meta">Amount input · tax + commission breakdown</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Вивід коштів</div>
+          <div class="wf-section">
+            <div class="wf-label">Форма</div>
+            <div class="wf-item"><b>Доступно</b><span>1 248₴ (muted)</span></div>
+            <div class="wf-item"><b>Сума виводу *</b><span>Числовий input з суфіксом ₴</span></div>
+            <div class="wf-item"><b>Швидко</b><span>або Вивести все (1 248₴) → лінк</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Розбивка</div>
+            <div class="wf-item"><span>Сума до виводу: 1 000₴</span></div>
+            <div class="wf-item"><span>Податок (5%): −50₴</span></div>
+            <div class="wf-item"><span>Комісія: −10₴</span></div>
+            <div class="wf-item c-orange"><b>Ви отримаєте</b><span>940₴ — жирний</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Підтвердити вивід</div>
+          </div>
+          <div class="wf-note">Після натискання — діалог підтвердження (S-32)</div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-32 · Withdraw confirmation modal</div><div class="meta">Final confirm before processing</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">Модальне вікно (overlay)</div>
+          <div class="wf-section">
+            <div class="wf-label">Підтвердження</div>
+            <div class="wf-item"><b>Заголовок</b><span>Ви підтверджуєте вивід коштів?</span></div>
+            <div class="wf-item"><b>Текст</b><span>940₴ буде оброблено протягом X годин</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Підтвердити</div>
+            <div class="wf-btn ghost">Скасувати</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">0.5h <s>1h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-33 · Transaction history</div><div class="meta">List with search · all wallet movements</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Транзакції · 🔍 Пошук (InputGroup)</div>
+          <div class="wf-section">
+            <div class="wf-label">Список транзакцій</div>
+            <div class="wf-item"><b>Дата</b><span>14 червня 2026 (групуючий заголовок)</span></div>
+            <div class="wf-item c-green"><b>Поїздка</b><span>#TX-20483 · 14:32 · Бізнес · +272₴ · ✓ Виплачено</span></div>
+            <div class="wf-item c-amber"><b>Вивід</b><span>12:00 · −940₴ · ⏳ В обробці</span></div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>2.5h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-34–35 · Trip history (earnings) + detail</div><div class="meta">Trips list with earnings per trip · tap for detail</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Поїздки · 🗂 Таб</div>
+          <div class="wf-section">
+            <div class="wf-label">Список поїздок</div>
+            <div class="wf-item"><b>Ряд 1</b><span>Avatar · Олена К. · 💎 Бізнес · 14:32 · Хрещатик → Перемоги · ★ Добре · +272₴</span></div>
+            <div class="wf-item"><b>Ряд 2</b><span>Avatar · Олексій Р. · 🚗 Стандарт · 11:10 · Оболонь → Поділ · ★ Добре · +120₴ · 🎁+15₴</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Деталь поїздки (тап по рядку)</div>
+            <div class="wf-item"><span>Повна розбивка чеку · інфо пасажира</span></div>
+            <div class="wf-item"><span>Дії: Отримати чек · Поскаржитись · Чорний список</span></div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">2h <s>5h</s></span></div>
+      </div>
+
+    </div>
+    <div class="section-sum"><span>7 screens · chart is only truly new component · all rows/badges reused</span><strong>10h <span class="was">15.5h</span></strong></div>
+  </div>
+
+  <!-- ═══ SECTIONS 8–11 ═══ -->
+  <div class="section" id="s8">
+    <div class="section-hdr">
+      <div><h2>8–11. Support · Preferences · Blacklist · Verification</h2><p>Utility screens — lower complexity, high reuse</p></div>
+      <span class="section-badge blue">10h</span>
+    </div>
+    <div class="screens-grid">
+
+      <div class="screen-card" id="s8c">
+        <div class="screen-card-hdr"><div><div class="name">S-37 · Support main</div><div class="meta">Entry from Profile tab → Підтримка</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Підтримка · вхід через Профіль</div>
+          <div class="wf-section">
+            <div class="wf-label">Остання поїздка (швидкий вхід)</div>
+            <div class="wf-item"><span>Олена К. · 14 черв · Хрещатик → Перемоги · Поскаржитись →</span></div>
+            <div class="wf-item"><span>Інша поїздка → (відкриває список)</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Дії</div>
+            <div class="wf-item"><span>💬 Написати менеджеру → Telegram</span></div>
+            <div class="wf-item"><span>📋 Мої звернення</span></div>
+            <div class="wf-item"><span>❓ FAQ — пошук + пресети питань</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Telegram redirect (при тапі "Написати менеджеру")</div>
+            <div class="wf-item"><b>Ілюстрація</b><span>Telegram логотип</span></div>
+            <div class="wf-item"><b>Заголовок</b><span>Зв'яжіться з менеджером</span></div>
+            <div class="wf-item"><b>Текст</b><span>Відповідь протягом кількох хвилин</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Відкрити Telegram →</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-38–39 · Support: problem flow</div><div class="meta">Trip select → category (reuses S-27) → form (reuses S-28)</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Оберіть поїздку</div>
+          <div class="wf-section">
+            <div class="wf-label">Вибір поїздки (новий екран)</div>
+            <div class="wf-item"><span>Рядки поїздок: дата · маршрут · сума</span></div>
+            <div class="wf-item"><span>Тап → вибирає поїздку для звернення</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Далі переходить до</div>
+            <div class="wf-item"><span>Категорія проблеми → S-27 (повний reuse)</span></div>
+            <div class="wf-item"><span>Форма опису → S-28 (повний reuse)</span></div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1h <s>3h</s></span></div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-card-hdr"><div><div class="name">S-40 · My requests (Мої звернення)</div><div class="meta">Ticket list with status badges</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Мої звернення</div>
+          <div class="wf-section">
+            <div class="wf-label">Список звернень</div>
+            <div class="wf-item c-amber"><b>В обробці</b><span>Забуті речі · #TX-20483 · 14 черв · ⏳ Написати ще раз →</span></div>
+            <div class="wf-item c-green"><b>Вирішено</b><span>Оплата та гроші · 10 черв · ✓</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Порожній стан</div>
+            <div class="wf-item"><span>Ілюстрація + "Немає звернень"</span></div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card" id="s9">
+        <div class="screen-card-hdr"><div><div class="name">S-42 · Order preferences</div><div class="meta">Tariff filter · distance · auto-accept toggle</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Налаштування замовлень · вхід з Профілю</div>
+          <div class="wf-section">
+            <div class="wf-label">Категорії замовлень</div>
+            <div class="wf-item"><b>Checkboxes</b><span>☑ Преміум · ☑ Бізнес · ☑ Стандарт · ☑ Доставка</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Максимальна відстань</div>
+            <div class="wf-item"><b>Slider</b><span>5 км · діапазон 0–20 км</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Авто-прийняття</div>
+            <div class="wf-item"><b>Switch</b><span>Авто-прийом замовлень ON/OFF + опис</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Зберегти →</div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+      <div class="screen-card" id="s10">
+        <div class="screen-card-hdr"><div><div class="name">S-43–44 · Blacklist</div><div class="meta">Blocked passengers list + remove confirm</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Чорний список · вхід з Профілю</div>
+          <div class="wf-section">
+            <div class="wf-label">Заблоковані пасажири</div>
+            <div class="wf-item"><b>Avatar · Ігор Д.</b><span>#TX-19200 · 10 черв · Причина: Безпека</span></div>
+            <div class="wf-item c-red"><b>Дія</b><span>[ Видалити зі списку ] — destructive кнопка</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Порожній стан</div>
+            <div class="wf-item"><span>Ілюстрація кліткою · Чорний список порожній</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Підтвердження видалення (Dialog)</div>
+            <div class="wf-item"><span>Видалити Ігор Д. зі списку? · [ Видалити ] + [ Скасувати ]</span></div>
+          </div>
+        </div>
+        <div class="screen-footer"><span class="time">2h <s>3h</s></span></div>
+      </div>
+
+      <div class="screen-card" id="s11">
+        <div class="screen-card-hdr"><div><div class="name">S-45 · Verification center</div><div class="meta">Status tracking · in-person step (limited docs — TBD)</div></div></div>
+        <div class="wf">
+          <div class="wf-nav">← Верифікація · вхід з Профілю</div>
+          <div class="wf-section">
+            <div class="wf-label">Кроки верифікації</div>
+            <div class="wf-item c-green"><b>✓ Готово</b><span>👤 Особисті дані · 📋 Документи · 🚗 Авто</span></div>
+            <div class="wf-item c-amber"><b>⏳ Очікує</b><span>🏢 Центр верифікації</span></div>
+          </div>
+          <div class="wf-section">
+            <div class="wf-label">Інформація про центр</div>
+            <div class="wf-item c-amber"><span>вул. Велика Васильківська, 5 · Пн–Пт 9:00–18:00</span></div>
+          </div>
+          <div class="wf-actions">
+            <div class="wf-btn primary">Записатись на прийом</div>
+          </div>
+          <div class="wf-note">⚠ Повний флоу TBD — джерельний PDF не надано. Час мінімальний.</div>
+        </div>
+        <div class="screen-footer"><span class="time">1.5h <s>2h</s></span></div>
+      </div>
+
+    </div>
+
+    <div class="questions">
+      <h4>Open questions blocking design</h4>
+      <ul>
+        <li>Verification Center: source PDF not provided — flow is TBD. Time is minimum estimate only.</li>
+        <li>Skip order sanctions: no confirmed logic — how is penalty shown to driver on screen?</li>
+        <li>Paid waiting: threshold time not confirmed — affects S-20 copy and timer design.</li>
+        <li>Cancellation fee: amount and calculation not confirmed — affects S-21 warning copy.</li>
+        <li>Auto-accept toggle: confirmed for MVP or post-MVP?</li>
+        <li>Withdrawal: are bank card linking screens needed for driver wallet? Not documented.</li>
+      </ul>
+    </div>
+
+    <div class="section-sum"><span>9 screens across support, preferences, blacklist, verification · most components reused</span><strong>10h <span class="was">16.5h</span></strong></div>
+  </div>
+
+  <!-- FINAL -->
+  <div class="final-total">
+    <div>
+      <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Total design scope — Driver App</div>
+      <div style="font-size:14px;color:#ccc;">48 screens · 11 sections · excludes review rounds and dev handoff</div>
+      <div style="font-size:13px;color:#555;margin-top:4px;">Without component reuse this would be <s style="color:#444;">97h / 12 days</s></div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:42px;font-weight:800;color:var(--orange);">58h</div>
+      <div style="font-size:14px;color:var(--muted);">≈ 7 working days</div>
+    </div>
+  </div>
+
+</main>
+</div>
+</body>
+</html>
